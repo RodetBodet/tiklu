@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · emoji rain</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { height: 100vh; }
+    .e { position: fixed; bottom: -60px; font-size: 2.2em; line-height: 1; will-change: transform, opacity; text-shadow: none; animation: rise var(--d) cubic-bezier(0.3, 0.6, 0.6, 1) forwards; }
+    .e img { height: 1em; }
+    @keyframes rise {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+      10% { opacity: 1; transform: translate(calc(var(--sway) * 0.3), -12vh) scale(1); }
+      100% { transform: translate(var(--sway), -110vh) scale(1.1) rotate(var(--rot)); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+<script type="module">
+  // Emojis from chat (and subscriber emotes) float up the screen. ?likes=0 turns off like hearts.
+  import { connectTiklu, safeUrl, esc } from '../js/client.js';
+  import { isPreview, bool } from './common.js';
+
+  const EMOJI = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/gu;
+  const hearts = bool('likes', true);
+  let live = 0;
+  function spawn(html) {
+    if (live > 160) return;
+    live++;
+    const el = document.createElement('div');
+    el.className = 'e';
+    el.innerHTML = html;
+    el.style.left = `${5 + Math.random() * 90}vw`;
+    el.style.setProperty('--d', `${4 + Math.random() * 3}s`);
+    el.style.setProperty('--sway', `${(Math.random() - 0.5) * 30}vw`);
+    el.style.setProperty('--rot', `${(Math.random() - 0.5) * 60}deg`);
+    el.style.fontSize = `${1.6 + Math.random() * 1.6}em`;
+    el.addEventListener('animationend', () => { el.remove(); live--; });
+    document.body.append(el);
+  }
+  const burst = (list) => list.slice(0, 12).forEach((e, i) => setTimeout(() => spawn(e), i * 90));
+
+  if (isPreview) setInterval(() => burst(['😂', '🔥', '❤️', '😍'].slice(0, 1 + Math.floor(Math.random() * 3))), 700);
+  else connectTiklu({
+    onEvent({ event: ev }) {
+      if (ev.type === 'chat') {
+        const found = (ev.comment.match(EMOJI) || []).map(esc);
+        for (const u of ev.emotes || []) found.push(`<img src="${esc(safeUrl(u))}" alt="">`);
+        burst(found);
+      } else if (ev.type === 'emote' && ev.emote) spawn(`<img src="${esc(safeUrl(ev.emote))}" alt="">`);
+      else if (ev.type === 'like' && hearts) burst(Array(Math.min(4, Math.ceil(ev.likeCount / 10))).fill('❤️'));
+    },
+  });
+</script>
+</body>
+</html>

@@ -2,59 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tiklu · Text to speech</title>
-  <link rel="stylesheet" href="/style.css">
+  <title>tiklu · text to speech</title>
+  <link rel="stylesheet" href="overlay.css">
   <style>
-    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-    .card { max-width: 520px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
-    #log { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 4px; }
-    #log li { color: var(--text-2); font-size: var(--fs-12); }
+    body { padding: 14px; font-weight: 500; }
+    .box { padding: 0.4em 0.7em; display: inline-block; max-width: 100%; }
+    .box.idle { display: none; }
+    button { font: 600 16px var(--sans); padding: 10px 16px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
-<div class="card">
-  <div>
-    <h2>Text to speech</h2>
-    <p class="muted" style="margin-top: 4px">Keep this tab open while you stream. Browsers need one click before they're allowed to speak.</p>
-  </div>
-  <div class="row">
-    <button class="btn btn-primary" id="start">Start speaking</button>
-    <button class="btn" id="skip" disabled>Skip</button>
-    <button class="btn btn-ghost" id="clear" disabled>Clear queue</button>
-  </div>
-  <ul id="log"></ul>
-</div>
+<div id="gate" hidden><button id="start">Click once to allow sound</button></div>
+<div class="box panel idle" id="box"><span class="k">Reading</span><div id="text"></div></div>
 <script type="module">
-  import { connectTiklu, createSpeaker } from '../js/client.js';
+  // Plays TTS. In OBS (Browser Source) Google voices play right away; tick "Control audio via OBS"
+  // to mix it. In a normal browser tab, click once first because browsers block autoplay.
+  // ?show=0 hides the caption.
+  import { connectTiklu, createTtsPlayer } from '../js/client.js';
+  import { isPreview, bool } from './common.js';
 
-  let settings = {};
-  let started = false;
-  const speaker = createSpeaker(() => settings.tts);
-  const log = document.getElementById('log');
-
-  document.getElementById('start').addEventListener('click', (e) => {
-    started = true;
-    e.target.textContent = 'Listening…';
-    e.target.disabled = true;
-    document.getElementById('skip').disabled = false;
-    document.getElementById('clear').disabled = false;
-    speaker.say('Text to speech is on.');
-  });
-  document.getElementById('skip').addEventListener('click', () => speaker.skip());
-  document.getElementById('clear').addEventListener('click', () => speaker.clear());
-
-  connectTiklu({
-    onHello: (m) => (settings = m.settings),
-    onSettings: (s) => (settings = s),
-    onAction({ action }) {
-      if (action.type !== 'tts' || !started) return;
-      speaker.say(action.text);
-      const li = document.createElement('li');
-      li.textContent = action.text;
-      log.prepend(li);
-      while (log.children.length > 50) log.lastChild.remove();
-    },
-  });
+  const player = createTtsPlayer();
+  const box = document.getElementById('box');
+  const showText = bool('show', true);
+  const inObs = /OBS|CEF/i.test(navigator.userAgent) || !!window.obsstudio;
+  if (!inObs && !isPreview) {
+    document.getElementById('gate').hidden = false;
+    document.getElementById('start').onclick = () => {
+      document.getElementById('gate').hidden = true;
+      player.say({ text: 'Text to speech is on', engine: 'google', voice: 'en|com', volume: 0.6 });
+    };
+  }
+  if (isPreview) {
+    box.classList.remove('idle');
+    document.getElementById('text').textContent = 'nova cat says hello chat!';
+  } else {
+    connectTiklu({
+      onTts({ tts }) {
+        player.say(tts);
+        if (!showText) return;
+        document.getElementById('text').textContent = tts.text;
+        box.classList.remove('idle');
+        clearTimeout(box.t);
+        box.t = setTimeout(() => box.classList.add('idle'), 4000 + tts.text.length * 60);
+      },
+    });
+  }
 </script>
 </body>
 </html>

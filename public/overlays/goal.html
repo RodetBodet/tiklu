@@ -2,56 +2,41 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tiklu · Goal</title>
+  <title>tiklu · goal</title>
   <link rel="stylesheet" href="overlay.css">
   <style>
-    body { padding: 16px; }
-    .goal { padding: 0.6em 0.8em 0.8em; }
-    .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.45em; gap: 1em; }
-    .label { font-weight: 800; }
-    .count { font-variant-numeric: tabular-nums; opacity: 0.9; }
-    .track { height: 0.9em; border-radius: 999px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-    .fill {
-      height: 100%; width: 0; border-radius: inherit;
-      background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent), white 35%));
-      transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .done .fill { animation: glow 1.2s ease-in-out infinite alternate; }
-    @keyframes glow { to { filter: brightness(1.35); } }
+    body { padding: 14px; }
+    .goal { padding: 0.5em 0.7em 0.65em; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin-bottom: 0.4em; }
+    .label { font-weight: 700; }
+    .track { height: 0.85em; background: rgba(255, 255, 255, 0.16); }
+    .fill { height: 100%; width: 0; background: var(--accent); transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .done .fill { animation: pulse 0.9s ease-in-out infinite alternate; }
+    @keyframes pulse { to { filter: brightness(1.4); } }
   </style>
 </head>
 <body>
 <div class="goal panel" id="goal">
-  <div class="head"><span class="label" id="label">Goal</span><span class="count" id="count">0 / 0</span></div>
+  <div class="head"><span class="label" id="label">Goal</span><span class="mono" id="count">0 / 0</span></div>
   <div class="track"><div class="fill" id="fill"></div></div>
 </div>
 <script type="module">
-  import { connectTiklu, params } from '../js/client.js';
+  // ?id=<goal id> from the Goals page. Without an id, the first goal is shown.
+  import { connectTiklu, params, fmt } from '../js/client.js';
   import { isPreview } from './common.js';
 
-  // URL params override the dashboard settings: ?metric=likes&target=500&label=Likes
-  let goal = { metric: 'likes', target: 1000, label: 'Like goal' };
-  let stats = {};
-  const fmt = new Intl.NumberFormat();
-
-  function render() {
-    const metric = params.get('metric') || goal.metric;
-    const target = Number(params.get('target')) || Number(goal.target) || 1;
-    const label = params.get('label') || goal.label;
-    const value = isPreview ? Math.round(target * 0.62) : Number(stats[metric] || 0);
-    const pct = Math.min(100, (value / target) * 100);
-    document.getElementById('label').textContent = label;
-    document.getElementById('count').textContent = `${fmt.format(value)} / ${fmt.format(target)}`;
+  const id = params.get('id');
+  function draw(goals) {
+    const g = goals.find((x) => x.id === id) || goals[0];
+    if (!g) return;
+    const pct = Math.min(100, (g.value / (g.target || 1)) * 100);
+    document.getElementById('label').textContent = g.label;
+    document.getElementById('count').textContent = `${fmt(g.value)} / ${fmt(g.target)}`;
     document.getElementById('fill').style.width = `${pct}%`;
     document.getElementById('goal').classList.toggle('done', pct >= 100);
   }
-
-  connectTiklu({
-    onHello(m) { goal = m.settings.goal || goal; stats = m.stats; render(); },
-    onSettings(s) { goal = s.goal || goal; render(); },
-    onStats(s) { stats = s; render(); },
-  });
-  render();
+  if (isPreview) draw([{ id: 'x', label: 'Like goal', value: 6200, target: 10000 }]);
+  else connectTiklu({ onHello: (m) => draw(m.goals), onStats: (m) => draw(m.goals) });
 </script>
 </body>
 </html>

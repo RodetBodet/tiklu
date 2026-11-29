@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · banner</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { height: 100vh; display: flex; align-items: center; }
+    .bar { width: 100%; overflow: hidden; white-space: nowrap; padding: 0.35em 0; }
+    .track { display: inline-block; padding-left: 100%; will-change: transform; }
+    .track span { margin-right: 3em; }
+    .track b { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="bar panel"><div class="track" id="track"></div></div>
+<script type="module">
+  // ?text=Your message (scrolls forever). Without text it shows the latest follows, gifts and shares.
+  // ?speed=90 pixels per second.
+  import { connectTiklu, params, esc } from '../js/client.js';
+  import { isPreview, SAMPLE } from './common.js';
+
+  const track = document.getElementById('track');
+  const speed = Number(params.get('speed')) || 90;
+  const fixed = params.get('text');
+  let items = [];
+  function run() {
+    track.innerHTML = fixed ? `<span>${esc(fixed)}</span>` : items.map((i) => `<span>${i}</span>`).join('') || '<span>Thanks for watching!</span>';
+    const dist = track.scrollWidth;
+    track.animate([{ transform: 'translateX(0)' }, { transform: `translateX(-${dist}px)` }], { duration: (dist / speed) * 1000, iterations: Infinity });
+  }
+  const label = (ev) => ({
+    follow: `<b>${esc(ev.user.nickname)}</b> followed`,
+    share: `<b>${esc(ev.user.nickname)}</b> shared`,
+    subscribe: `<b>${esc(ev.user.nickname)}</b> subscribed`,
+    gift: ev.gift && `<b>${esc(ev.user.nickname)}</b> sent ${ev.gift.count}× ${esc(ev.gift.name)}`,
+  })[ev.type];
+  const add = (ev) => {
+    const l = label(ev);
+    if (!l) return false;
+    items.unshift(l);
+    items = items.slice(0, 10);
+    return true;
+  };
+  if (isPreview || fixed) {
+    if (isPreview) [{ type: 'follow', user: SAMPLE[0] }, { type: 'gift', user: SAMPLE[1], gift: { count: 5, name: 'Rose' } }].forEach(add);
+    run();
+  } else {
+    let t;
+    connectTiklu({
+      onHello: (m) => { items = []; m.recent.slice().forEach(add); run(); },
+      onEvent: (m) => { if (add(m.event)) { clearTimeout(t); t = setTimeout(() => { track.getAnimations().forEach((a) => a.cancel()); run(); }, 300); } },
+    });
+  }
+</script>
+</body>
+</html>

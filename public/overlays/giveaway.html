@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · giveaway</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 14px; }
+    .box { display: inline-flex; flex-direction: column; gap: 0.2em; padding: 0.45em 0.9em; }
+    .big { font-size: 1.5em; font-weight: 700; }
+    .win { animation: pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1); }
+    @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+  </style>
+</head>
+<body>
+<div class="box panel" id="box" hidden></div>
+<script type="module">
+  import { connectTiklu, esc } from '../js/client.js';
+  import { isPreview } from './common.js';
+
+  const box = document.getElementById('box');
+  let shownWinners = 0;
+  function draw(g) {
+    if (!g || (!g.open && !g.winners?.length)) return (box.hidden = true);
+    box.hidden = false;
+    const w = g.winners.at(-1);
+    if (w) {
+      box.innerHTML = `<span class="k">Winner</span><span class="big ${g.winners.length > shownWinners ? 'win' : ''}">${esc(w.nickname)}</span>`;
+      shownWinners = g.winners.length;
+    } else {
+      box.innerHTML = `<span class="k">Giveaway · type ${esc(g.keyword)}</span><span class="big mono">${g.entries.length} entered</span>`;
+    }
+  }
+  if (isPreview) draw({ open: true, keyword: '!join', entries: Array(17), winners: [] });
+  else connectTiklu({ onHello: (m) => draw(m.giveaway), onGiveaway: (m) => draw(m.giveaway) });
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · timer</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 14px; }
+    .box { display: inline-flex; flex-direction: column; padding: 0.3em 0.8em 0.4em; }
+    .t { font: 600 3em/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    .plus { position: fixed; font: 700 1.1em var(--mono); color: var(--accent); animation: up 1.6s ease-out forwards; }
+    @keyframes up { to { transform: translateY(-40px); opacity: 0; } }
+    .low .t { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="box panel" id="box"><span class="k" id="title">Subathon</span><span class="t" id="t">0:00</span></div>
+<script type="module">
+  import { connectTiklu, clock } from '../js/client.js';
+  import { isPreview } from './common.js';
+
+  let timer = null;
+  let prev = null;
+  const t = document.getElementById('t');
+  function tick() {
+    if (!timer) return;
+    const ms = timer.running ? timer.endsAt - Date.now() : timer.remainingMs;
+    t.textContent = clock(ms);
+    document.getElementById('box').classList.toggle('low', ms < 60_000);
+  }
+  function set(next) {
+    if (prev && next.running && prev.running && next.endsAt > prev.endsAt + 900) {
+      const p = document.createElement('div');
+      p.className = 'plus';
+      p.textContent = `+${clock(next.endsAt - prev.endsAt)}`;
+      p.style.left = `${t.getBoundingClientRect().right - 20}px`;
+      p.style.top = `${t.getBoundingClientRect().top}px`;
+      document.body.append(p);
+      setTimeout(() => p.remove(), 1700);
+    }
+    prev = timer = next;
+    document.getElementById('title').textContent = next.title || 'Timer';
+    tick();
+  }
+  setInterval(tick, 200);
+  if (isPreview) set({ running: true, endsAt: Date.now() + 3725_000, title: 'Subathon' });
+  else connectTiklu({ onHello: (m) => set(m.timer), onTimer: (m) => set(m.timer) });
+</script>
+</body>
+</html>
