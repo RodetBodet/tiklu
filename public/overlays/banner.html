@@ -6,10 +6,10 @@
   <link rel="stylesheet" href="overlay.css">
   <style>
     body { height: 100vh; display: flex; align-items: center; }
-    .bar { width: 100%; overflow: hidden; white-space: nowrap; padding: 0.35em 0; }
+    .bar { width: 100%; overflow: hidden; white-space: nowrap; padding: 0.4em 0; border-radius: 0; border-left: 0; border-right: 0; }
     .track { display: inline-block; padding-left: 100%; will-change: transform; }
     .track span { margin-right: 3em; }
-    .track b { color: var(--accent); }
+    .track b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
   </style>
 </head>
 <body>

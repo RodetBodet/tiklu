@@ -37,7 +37,7 @@ function catalog(app) {
   ];
 }
 
-const STYLE_OPTS = [['fontSize', 'Font size (px)', 'number', ''], ['accent', 'Accent colour', 'color', '#ff4d00']];
+const STYLE_OPTS = [['fontSize', 'Font size (px)', 'number', ''], ['accent', 'Accent colour', 'color', '#ff2e7e']];
 
 export function render(main, app) {
   const list = catalog(app);

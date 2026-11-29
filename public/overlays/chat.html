@@ -7,14 +7,14 @@
   <style>
     body { height: 100vh; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; }
     #list { display: flex; flex-direction: column; gap: 6px; }
-    .msg { display: flex; gap: 0.5em; align-items: flex-start; padding: 0.4em 0.65em; font-weight: 500; animation: in 0.25s ease-out both; transition: opacity 0.5s; }
-    .msg.gone { opacity: 0; }
-    .msg b { color: var(--accent); font-weight: 700; margin-right: 0.35em; }
-    .msg.gift { border-left-color: #ffd400; }
-    .msg.bot { border-left-color: #8a8a8a; font-family: var(--mono); font-size: 0.85em; }
+    .msg { display: flex; gap: 0.55em; align-items: flex-start; padding: 0.45em 0.75em; font-weight: 500; animation: in 0.5s var(--spring) both; transition: opacity 0.5s, transform 0.5s; transform-origin: left bottom; }
+    .msg.gone { opacity: 0; transform: translateX(-20px); }
+    .msg b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; font-weight: 750; margin-right: 0.35em; }
+    .msg.gift { border-color: rgba(255, 212, 0, 0.45); box-shadow: 0 0 24px -8px rgba(255, 212, 0, 0.6); }
+    .msg.bot { font-size: 0.85em; background: rgba(40, 40, 52, 0.7); }
     .body { overflow-wrap: anywhere; padding-top: 0.12em; }
     .emote { height: 1.3em; vertical-align: middle; }
-    @keyframes in { from { opacity: 0; transform: translateX(-14px); } }
+    @keyframes in { from { opacity: 0; transform: translateY(12px) scale(0.92); } }
   </style>
 </head>
 <body>

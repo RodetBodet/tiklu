@@ -1,12 +1,12 @@
 import { api, esc } from '../client.js';
-import { $, toast, pageHead, copy } from '../ui.js';
+import { $, toast, pageHead, copy, icon } from '../ui.js';
 
 export async function render(main) {
   main.innerHTML = `
     ${pageHead('Media', 'Pictures, GIFs, videos and sounds for your alerts. Files are stored in <span class="mono">data/uploads</span> on this computer, with no limit on how many.')}
     <label class="drop" id="drop">
       <input type="file" id="file" multiple accept="image/*,video/mp4,video/webm,video/quicktime,audio/*" hidden>
-      <b>Drop files here</b> or click to choose · png, jpg, gif, webp, svg, mp4, webm, mov, mp3, wav, ogg, m4a
+      ${icon('upload')}<b>Drop files here</b> or click to choose<span class="hint">png, jpg, gif, webp, svg, mp4, webm, mov, mp3, wav, ogg, m4a</span>
     </label>
     <div class="section" style="margin-top: var(--s5)">
       <div class="section-head"><h2>Library</h2><span class="label" id="count"></span></div>
