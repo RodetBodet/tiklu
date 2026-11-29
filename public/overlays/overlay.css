@@ -1,0 +1,17 @@
+/* Shared overlay styles. Transparent background for OBS browser sources.
+   Tweak via URL params on each overlay, e.g. ?fontSize=28&accent=%23ff8a00 */
+:root {
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs: 22px;
+  --accent: #8b6cff;
+  --text: #ffffff;
+  --panel: rgba(14, 15, 20, 0.72);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { font: 500 var(--fs)/1.35 var(--font); color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.avatar { width: 1.8em; height: 1.8em; border-radius: 50%; object-fit: cover; flex: none; background: rgba(255, 255, 255, 0.15); }
+.avatar-fallback { background: var(--accent); display: inline-grid; place-items: center; font-weight: 700; font-size: 0.8em; width: 2.25em; height: 2.25em; }
+.panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }

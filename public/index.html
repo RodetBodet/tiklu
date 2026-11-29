@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiklu — TikTok LIVE toolkit</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">t</span>tiklu</div>
+    <nav class="nav" id="nav">
+      <button data-page="live" aria-current="page">Live</button>
+      <button data-page="actions">Actions</button>
+      <button data-page="overlays">Overlays</button>
+      <button data-page="tts">Text to speech</button>
+      <button data-page="settings">Settings</button>
+    </nav>
+    <div class="sidebar-foot small muted">
+      Free &amp; open source ·
+      <a href="https://github.com/RodetBodet/tiklu" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- LIVE -->
+    <section class="page" id="page-live">
+      <div class="page-head">
+        <div>
+          <h2>Live</h2>
+          <p class="muted">Connect to a TikTok LIVE and watch events come in.</p>
+        </div>
+        <span class="pill" id="status-pill" data-state="disconnected">Disconnected</span>
+      </div>
+
+      <form class="card row" id="connect-form">
+        <div class="input-at"><span>@</span><input type="text" id="username" placeholder="tiktok username" autocomplete="off" spellcheck="false"></div>
+        <button class="btn btn-primary" id="connect-btn" type="submit">Connect</button>
+        <button class="btn" id="disconnect-btn" type="button" hidden>Disconnect</button>
+      </form>
+      <div class="notice err" id="connect-error" hidden></div>
+
+      <div class="stats">
+        <div class="card stat"><div class="label">Viewers</div><div class="value" data-stat="viewers">0</div></div>
+        <div class="card stat"><div class="label">Likes</div><div class="value" data-stat="likes">0</div></div>
+        <div class="card stat"><div class="label">New follows</div><div class="value" data-stat="follows">0</div></div>
+        <div class="card stat"><div class="label">Shares</div><div class="value" data-stat="shares">0</div></div>
+        <div class="card stat"><div class="label">Gifts</div><div class="value" data-stat="gifts">0</div></div>
+        <div class="card stat"><div class="label">Diamonds</div><div class="value" data-stat="diamonds">0</div></div>
+      </div>
+
+      <div class="grid grid-live">
+        <div class="card">
+          <div class="card-head">
+            <h3>Events</h3>
+            <div class="chips" id="feed-filters">
+              <button class="chip" aria-pressed="true" data-filter="chat">Chat</button>
+              <button class="chip" aria-pressed="true" data-filter="gift">Gifts</button>
+              <button class="chip" aria-pressed="true" data-filter="follow">Follows</button>
+              <button class="chip" aria-pressed="true" data-filter="share">Shares</button>
+              <button class="chip" aria-pressed="false" data-filter="join">Joins</button>
+              <button class="chip" aria-pressed="false" data-filter="like">Likes</button>
+            </div>
+          </div>
+          <ul class="feed" id="feed"></ul>
+          <div class="empty" id="feed-empty">No events yet. Connect to a live, or send a test event →</div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h3>Test events</h3></div>
+            <p class="muted small" style="margin-bottom: 12px">Fire fake events to try your actions and overlays without going live.</p>
+            <div class="row" id="simulate">
+              <button class="btn btn-sm" data-sim="chat">Chat</button>
+              <button class="btn btn-sm" data-sim="gift">Gift</button>
+              <button class="btn btn-sm" data-sim="follow">Follow</button>
+              <button class="btn btn-sm" data-sim="share">Share</button>
+              <button class="btn btn-sm" data-sim="like">Likes</button>
+              <button class="btn btn-sm" data-sim="join">Join</button>
+              <button class="btn btn-sm" data-sim="subscribe">Subscribe</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Top gifters</h3>
+              <button class="btn btn-ghost btn-sm" id="reset-stats">Reset</button>
+            </div>
+            <ol class="gifters" id="gifters"></ol>
+            <div class="empty small" id="gifters-empty">No gifts yet</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIONS -->
+    <section class="page" id="page-actions" hidden>
+      <div class="page-head">
+        <div>
+          <h2>Actions</h2>
+          <p class="muted">When something happens on your live, do something: show an alert, speak, play a sound or call a webhook.</p>
+        </div>
+        <div class="row">
+          <button class="btn" id="add-rule">Add action</button>
+          <button class="btn btn-primary" id="save-rules">Save</button>
+        </div>
+      </div>
+      <p class="hint">Placeholders in text: <code>{nickname}</code> <code>{username}</code> <code>{comment}</code> <code>{gift}</code> <code>{count}</code> <code>{diamonds}</code> <code>{likes}</code></p>
+      <div class="stack" id="rules"></div>
+    </section>
+
+    <!-- OVERLAYS -->
+    <section class="page" id="page-overlays" hidden>
+      <div class="page-head">
+        <div>
+          <h2>Overlays</h2>
+          <p class="muted">Add these as a <strong>Browser Source</strong> in OBS, TikTok LIVE Studio or Streamlabs. Backgrounds are transparent.</p>
+        </div>
+      </div>
+      <div class="overlay-list" id="overlay-list"></div>
+    </section>
+
+    <!-- TTS -->
+    <section class="page" id="page-tts" hidden>
+      <div class="page-head">
+        <div>
+          <h2>Text to speech</h2>
+          <p class="muted">Uses your browser's built-in voices. Free, no account needed.</p>
+        </div>
+      </div>
+      <div class="card stack">
+        <label class="check"><input type="checkbox" id="tts-enabled"> Enable chat text-to-speech</label>
+        <label class="check"><input type="checkbox" id="tts-local"> Play speech in this dashboard tab</label>
+        <p class="hint">Speech plays wherever the <a href="/overlays/tts.html" target="_blank">TTS page</a> or this dashboard (with the box above ticked) is open. OBS browser sources often can't speak, so keep one of them open in a normal browser. TTS actions from the Actions page play here too.</p>
+        <div class="fields">
+          <label class="field" style="grid-column: 1 / -1">Chat message template
+            <input type="text" id="tts-template">
+          </label>
+          <label class="field">Voice <select id="tts-voice"><option value="">Default</option></select></label>
+          <label class="field">Speed <input type="range" id="tts-rate" min="0.5" max="2" step="0.1"></label>
+          <label class="field">Volume <input type="range" id="tts-volume" min="0" max="1" step="0.05"></label>
+          <label class="field">Max length <input type="number" id="tts-max" min="20" max="500"></label>
+        </div>
+        <div class="row">
+          <input type="text" id="tts-test-text" value="Hello! This is how I sound." style="flex: 1">
+          <button class="btn" id="tts-test">Test voice</button>
+          <button class="btn btn-ghost" id="tts-skip">Skip current</button>
+          <button class="btn btn-primary" id="tts-save">Save</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings" hidden>
+      <div class="page-head"><div><h2>Settings</h2></div></div>
+      <div class="card stack">
+        <h3>Goal overlay</h3>
+        <div class="fields">
+          <label class="field">Track
+            <select id="goal-metric">
+              <option value="likes">Likes</option>
+              <option value="follows">New follows</option>
+              <option value="shares">Shares</option>
+              <option value="diamonds">Diamonds</option>
+              <option value="gifts">Gifts</option>
+            </select>
+          </label>
+          <label class="field">Target <input type="number" id="goal-target" min="1"></label>
+          <label class="field">Label <input type="text" id="goal-label"></label>
+        </div>
+      </div>
+      <div class="card stack">
+        <h3>Chat overlay</h3>
+        <div class="fields">
+          <label class="field">Messages shown <input type="number" id="chat-max" min="1" max="50"></label>
+          <label class="field">Hide after (sec, 0 = never) <input type="number" id="chat-hide" min="0"></label>
+        </div>
+      </div>
+      <div class="card stack">
+        <h3>Connection</h3>
+        <label class="field">Euler Stream API key (optional)
+          <input type="password" id="sign-key" placeholder="Leave empty to use the free tier" autocomplete="off">
+        </label>
+        <p class="hint">Connecting to TikTok needs a signing service. Tiklu uses the free tier of <a href="https://www.eulerstream.com" target="_blank" rel="noopener">Euler Stream</a> via <code>tiktok-live-connector</code>. Add your own key if you hit rate limits. It's stored only in <code>data/config.json</code> on this computer.</p>
+      </div>
+      <div><button class="btn btn-primary" id="settings-save">Save settings</button></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

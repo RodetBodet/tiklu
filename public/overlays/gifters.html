@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tiklu · Top gifters</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 12px; }
+    .box { padding: 0.6em 0.8em; }
+    h1 { font-size: 1em; margin: 0 0 0.4em; font-weight: 800; color: var(--accent); }
+    ol { list-style: none; margin: 0; padding: 0; counter-reset: g; }
+    li { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0; }
+    li::before { counter-increment: g; content: counter(g); width: 1.2em; font-weight: 800; opacity: 0.7; text-align: center; }
+    .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .empty { opacity: 0.6; font-size: 0.8em; }
+  </style>
+</head>
+<body>
+<div class="box panel">
+  <h1 id="title">Top gifters</h1>
+  <ol id="list"></ol>
+</div>
+<script type="module">
+  import { connectTiklu, esc, avatarHtml, params } from '../js/client.js';
+  import { isPreview, SAMPLE_USERS } from './common.js';
+
+  const count = Number(params.get('count')) || 5;
+  if (params.get('title')) document.getElementById('title').textContent = params.get('title');
+  const fmt = new Intl.NumberFormat();
+
+  function render(top) {
+    const list = document.getElementById('list');
+    list.innerHTML = top.length
+      ? top.slice(0, count).map((g) => `<li>${avatarHtml(g.user)}<span class="name">${esc(g.user.nickname)}</span><span class="amt">${fmt.format(g.diamonds)} 💎</span></li>`).join('')
+      : '<div class="empty">Be the first to send a gift!</div>';
+  }
+
+  if (isPreview) render(SAMPLE_USERS.map((user, i) => ({ user, diamonds: [1200, 340, 45][i] })));
+  else connectTiklu({ onHello: (m) => render(m.stats.topGifters), onStats: (s) => render(s.topGifters) });
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tiklu · Chat</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; }
+    #list { display: flex; flex-direction: column; gap: 8px; }
+    .msg {
+      display: flex; gap: 0.5em; align-items: flex-start;
+      padding: 0.45em 0.7em; animation: slide-in 0.25s ease-out both;
+      transition: opacity 0.5s;
+    }
+    .msg.fade { opacity: 0; }
+    .msg .name { font-weight: 700; color: var(--accent); margin-right: 0.35em; }
+    .msg .body { overflow-wrap: anywhere; padding-top: 0.15em; }
+    @keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
+  </style>
+</head>
+<body>
+<div id="list"></div>
+<script type="module">
+  import { connectTiklu, esc, avatarHtml, params } from '../js/client.js';
+  import { isPreview, SAMPLE_USERS } from './common.js';
+
+  const list = document.getElementById('list');
+  let cfg = { maxMessages: 12, hideAfterSec: 0 };
+  const showJoins = params.get('joins') === '1';
+
+  function add(user, html) {
+    const el = document.createElement('div');
+    el.className = 'msg panel';
+    el.innerHTML = `${avatarHtml(user)}<div class="body"><span class="name">${esc(user?.nickname)}</span>${html}</div>`;
+    list.append(el);
+    while (list.children.length > (Number(params.get('max')) || cfg.maxMessages || 12)) list.firstChild.remove();
+    const hide = Number(params.get('hide')) || cfg.hideAfterSec;
+    if (hide > 0) setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 500); }, hide * 1000);
+  }
+
+  function onEvent(ev) {
+    if (ev.type === 'chat') add(ev.user, esc(ev.comment));
+    else if (ev.type === 'gift') add(ev.user, `sent ${ev.gift.count}× ${esc(ev.gift.name)} 🎁`);
+    else if (ev.type === 'follow') add(ev.user, 'followed ❤️');
+    else if (ev.type === 'join' && showJoins) add(ev.user, 'joined 👋');
+  }
+
+  if (!isPreview) connectTiklu({
+    onHello(m) {
+      cfg = m.settings.chat || cfg;
+      list.innerHTML = '';
+      m.recent.filter((e) => e.type === 'chat').slice(-cfg.maxMessages).forEach(onEvent);
+    },
+    onSettings(s) { cfg = s.chat || cfg; },
+    onEvent,
+  });
+
+  if (isPreview) {
+    const lines = ['hello!! 👋', 'love this stream', 'where are you from?'];
+    lines.forEach((t, i) => add(SAMPLE_USERS[i], esc(t)));
+  }
+</script>
+</body>
+</html>
