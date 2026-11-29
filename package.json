@@ -1,0 +1,38 @@
+{
+  "name": "tiklu",
+  "version": "0.1.0",
+  "description": "Free, open-source TikTok LIVE toolkit: alerts, chat overlay, goals, TTS and event-triggered actions for OBS.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RodetBodet/tiklu.git"
+  },
+  "keywords": [
+    "tiktok",
+    "tiktok-live",
+    "obs",
+    "overlay",
+    "alerts",
+    "tts",
+    "streaming"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/RodetBodet/tiklu/issues"
+  },
+  "homepage": "https://github.com/RodetBodet/tiklu#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
