@@ -26,6 +26,7 @@ import { StreamerBot } from './integrations/streamerbot.js';
 import { rcon } from './integrations/rcon.js';
 import { pressKeys } from './integrations/keys.js';
 import { nextId } from './util.js';
+import { sprite } from './icons.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECENT_LIMIT = 150;
@@ -228,7 +229,8 @@ export function createApp() {
   const json = express.json({ limit: '5mb' });
   app.use('/uploads', express.static(store.UPLOAD_DIR, { fallthrough: false }));
   app.use(express.static(path.join(ROOT, 'public')));
-  app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource')));
+  app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource-variable')));
+  app.get('/icons.svg', (req, res) => res.type('image/svg+xml').set('cache-control', 'max-age=3600').send(sprite()));
 
   const route = (method, p, fn, ...mw) =>
     app[method](p, ...(mw.length ? mw : [json]), async (req, res) => {

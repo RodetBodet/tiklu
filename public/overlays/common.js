@@ -17,4 +17,4 @@ export const SAMPLE = [
   { uniqueId: 'mango_tango', nickname: 'mango tango', avatar: '' },
   { uniqueId: 'lumen_fox', nickname: 'lumen fox', avatar: '' },
 ];
-export const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff4d00';
+export const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff2e7e';

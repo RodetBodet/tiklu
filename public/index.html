@@ -3,49 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07070a">
   <title>tiklu</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23161513'/><rect x='5' y='5' width='6' height='6' fill='%23ff4d00'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff2e7e'/><stop offset='1' stop-color='%23ff8a3d'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><rect x='11' y='11' width='10' height='10' rx='2.5' fill='white' transform='rotate(45 16 16)'/></svg>">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="bar">
-    <div class="wordmark">tiklu<i></i></div>
-    <form class="connect" id="connect">
-      <label class="at-field" title="TikTok username"><span>@</span><input id="username" placeholder="username" autocomplete="off" spellcheck="false" aria-label="TikTok username"></label>
-      <button class="btn-signal" id="connect-btn" type="submit">Connect</button>
-      <button id="disconnect-btn" type="button" hidden>Disconnect</button>
-      <label class="check small dim" title="Keep trying while you're offline and reconnect after drops">
-        <span class="switch"><input type="checkbox" id="auto"><i></i></span>Auto
-      </label>
-      <div class="status" id="status" data-state="disconnected"><span class="led"></span><span id="status-text">Offline</span></div>
-    </form>
-    <div class="bar-right">
-      <label class="label" for="profile">Profile</label>
-      <select id="profile" style="width: 150px"></select>
-    </div>
-  </header>
+  <div class="app">
+    <aside class="side">
+      <div class="logo"><span class="logo-mark"></span>tiklu</div>
+      <nav class="index" id="nav" aria-label="Main">
+        <div class="nav-pill" id="nav-pill"></div>
+        <div class="nav-group">Stream</div>
+        <a href="#live"><svg class="i"><use href="/icons.svg#radio"/></svg><span>Live</span></a>
+        <a href="#actions"><svg class="i"><use href="/icons.svg#zap"/></svg><span>Actions &amp; Events</span></a>
+        <a href="#overlays"><svg class="i"><use href="/icons.svg#layers"/></svg><span>Overlays</span></a>
+        <a href="#media"><svg class="i"><use href="/icons.svg#image"/></svg><span>Media</span></a>
+        <div class="nav-group">Audience</div>
+        <a href="#tts"><svg class="i"><use href="/icons.svg#audio-lines"/></svg><span>Chat &amp; TTS</span></a>
+        <a href="#points"><svg class="i"><use href="/icons.svg#trophy"/></svg><span>Points &amp; Viewers</span></a>
+        <a href="#giveaway"><svg class="i"><use href="/icons.svg#gift"/></svg><span>Giveaway &amp; Drops</span></a>
+        <div class="nav-group">Tools</div>
+        <a href="#goals"><svg class="i"><use href="/icons.svg#target"/></svg><span>Goals</span></a>
+        <a href="#timer"><svg class="i"><use href="/icons.svg#timer"/></svg><span>Timer</span></a>
+        <a href="#wheel"><svg class="i"><use href="/icons.svg#ferris-wheel"/></svg><span>Wheel</span></a>
+        <a href="#songs"><svg class="i"><use href="/icons.svg#music"/></svg><span>Song requests</span></a>
+        <div class="nav-group">Setup</div>
+        <a href="#integrations"><svg class="i"><use href="/icons.svg#plug"/></svg><span>Integrations</span></a>
+        <a href="#settings"><svg class="i"><use href="/icons.svg#settings"/></svg><span>Profiles &amp; Settings</span></a>
+      </nav>
+      <div class="side-foot">Free &amp; open source. <a href="https://github.com/RodetBodet/tiklu" target="_blank" rel="noopener">Star on GitHub</a></div>
+    </aside>
 
-  <div class="shell">
-    <nav class="index" id="nav">
-      <div class="nav-group">Stream</div>
-      <a href="#live"><b>01</b>Live</a>
-      <a href="#actions"><b>02</b>Actions &amp; Events</a>
-      <a href="#overlays"><b>03</b>Overlays</a>
-      <a href="#media"><b>04</b>Media</a>
-      <div class="nav-group">Audience</div>
-      <a href="#tts"><b>05</b>Chat &amp; TTS</a>
-      <a href="#points"><b>06</b>Points &amp; Viewers</a>
-      <a href="#giveaway"><b>07</b>Giveaway &amp; Drops</a>
-      <div class="nav-group">Tools</div>
-      <a href="#goals"><b>08</b>Goals</a>
-      <a href="#timer"><b>09</b>Timer</a>
-      <a href="#wheel"><b>10</b>Wheel</a>
-      <a href="#songs"><b>11</b>Song requests</a>
-      <div class="nav-group">Setup</div>
-      <a href="#integrations"><b>12</b>Integrations</a>
-      <a href="#settings"><b>13</b>Profiles &amp; Settings</a>
-    </nav>
-    <main id="main"></main>
+    <div class="main-col">
+      <header class="bar">
+        <form class="connect" id="connect">
+          <label class="at-field" title="TikTok username"><span>@</span><input id="username" placeholder="your TikTok username" autocomplete="off" spellcheck="false" aria-label="TikTok username"></label>
+          <button class="btn-signal" id="connect-btn" type="submit"><svg class="i"><use href="/icons.svg#power"/></svg>Connect</button>
+          <button id="disconnect-btn" type="button" hidden><svg class="i"><use href="/icons.svg#wifi-off"/></svg>Disconnect</button>
+          <label class="check small dim" title="Wait until you go live, and reconnect automatically after drops">
+            <span class="switch"><input type="checkbox" id="auto"><i></i></span>Auto
+          </label>
+          <div class="status" id="status" data-state="disconnected"><span class="led"></span><span id="status-text">Offline</span></div>
+        </form>
+        <div class="bar-right">
+          <select id="profile" style="width: 170px" aria-label="Profile"></select>
+        </div>
+      </header>
+      <main id="main"></main>
+    </div>
   </div>
   <script type="module" src="/js/app.js"></script>
 </body>

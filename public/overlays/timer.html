@@ -8,9 +8,10 @@
     body { padding: 14px; }
     .box { display: inline-flex; flex-direction: column; padding: 0.3em 0.8em 0.4em; }
     .t { font: 600 3em/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-    .plus { position: fixed; font: 700 1.1em var(--mono); color: var(--accent); animation: up 1.6s ease-out forwards; }
+    .plus { position: fixed; font: 750 1.1em var(--mono); background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: up 1.6s var(--ease) forwards; }
     @keyframes up { to { transform: translateY(-40px); opacity: 0; } }
-    .low .t { color: var(--accent); }
+    .low .t { color: #ff5d6c; animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .55; } }
   </style>
 </head>
 <body>

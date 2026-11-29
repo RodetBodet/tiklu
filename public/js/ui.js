@@ -4,18 +4,41 @@ import { esc } from './client.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+export const icon = (name, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="/icons.svg#${name}"/></svg>`;
+
 export function toast(msg, error = false) {
-  let t = $('#toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    document.body.append(t);
-  }
+  $('#toast')?.remove();
+  const t = document.createElement('div');
+  t.id = 'toast';
   t.className = `toast${error ? ' error' : ''}`;
-  t.textContent = msg;
-  t.hidden = false;
+  t.setAttribute('role', 'status');
+  t.innerHTML = `${icon(error ? 'circle-alert' : 'check')}<span></span>`;
+  t.querySelector('span').textContent = msg;
+  document.body.append(t);
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), error ? 5000 : 2200);
+  toast.timer = setTimeout(() => {
+    t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%, 12px) scale(0.96)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => t.remove();
+  }, error ? 5000 : 2200);
+}
+
+// Smoothly counts a number element up (or down) to `to`. `format` turns a number into text.
+export function countTo(el, to, format = (n) => Math.round(n).toLocaleString()) {
+  const from = Number(el.dataset.value ?? 0);
+  el.dataset.value = to;
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = format(to);
+    return;
+  }
+  cancelAnimationFrame(el._raf);
+  const t0 = performance.now();
+  const dur = Math.min(900, 300 + Math.log10(Math.abs(to - from) + 1) * 160);
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = format(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
 }
 
 export const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
@@ -90,8 +113,16 @@ export function bindSettings(root, app) {
   root.addEventListener('change', onChange);
 }
 
+const PAGE_META = {
+  live: ['radio', 'Stream'], actions: ['zap', 'Stream'], overlays: ['layers', 'Stream'], media: ['image', 'Stream'],
+  tts: ['audio-lines', 'Audience'], points: ['trophy', 'Audience'], giveaway: ['gift', 'Audience'],
+  goals: ['target', 'Tools'], timer: ['timer', 'Tools'], wheel: ['ferris-wheel', 'Tools'], songs: ['music', 'Tools'],
+  integrations: ['plug', 'Setup'], settings: ['settings', 'Setup'],
+};
 export function pageHead(title, desc, right = '') {
-  return `<header class="page-head"><div><h1>${esc(title)}</h1>${desc ? `<p>${desc}</p>` : ''}</div><div class="row">${right}<span class="saved">Saved</span></div></header>`;
+  const [ic, group] = PAGE_META[location.hash.slice(1) || 'live'] || ['sparkles', ''];
+  return `<header class="page-head"><div><div class="eyebrow">${icon(ic)}${group}</div><h1>${esc(title)}</h1>${desc ? `<p>${desc}</p>` : ''}</div>
+    <div class="row"><span class="saved">${icon('check')}Saved</span>${right}</div></header>`;
 }
 
 export function copy(text) {

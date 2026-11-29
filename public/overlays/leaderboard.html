@@ -6,10 +6,13 @@
   <link rel="stylesheet" href="overlay.css">
   <style>
     body { padding: 12px; }
-    .box { padding: 0.5em 0.7em; }
-    h1 { font-size: 0.6em; margin: 0 0 0.5em; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+    .box { padding: 0.6em 0.8em; }
+    h1 { font-size: 0.6em; margin: 0 0 0.5em; text-transform: uppercase; letter-spacing: 0.14em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
     ol { list-style: none; margin: 0; padding: 0; counter-reset: r; }
-    li { display: flex; align-items: center; gap: 0.5em; padding: 0.22em 0; font-weight: 500; }
+    li { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0; font-weight: 500; animation: li .5s var(--spring) both; }
+    li:nth-child(2) { animation-delay: .05s } li:nth-child(3) { animation-delay: .1s } li:nth-child(n+4) { animation-delay: .15s }
+    @keyframes li { from { opacity: 0; transform: translateX(-10px); } }
+    li:nth-child(1)::before { color: #fbbf24; opacity: 1 } li:nth-child(2)::before { color: #e2e8f0; opacity: 1 } li:nth-child(3)::before { color: #f59e6b; opacity: 1 }
     li::before { counter-increment: r; content: counter(r); width: 1.1em; font: 600 0.8em var(--mono); opacity: 0.7; }
     li:first-child { font-weight: 700; }
     .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -86,8 +86,8 @@ export const DEFAULT_SETTINGS = {
     commandCost: 100,
     spinSeconds: 6,
     segments: [
-      { label: 'Dance', color: '#ff3b1f', weight: 1 },
-      { label: 'Sing a song', color: '#111111', weight: 1 },
+      { label: 'Dance', color: '#ff2e7e', weight: 1 },
+      { label: 'Sing a song', color: '#2b2b38', weight: 1 },
       { label: '10 push-ups', color: '#f2c200', weight: 1 },
       { label: 'Shout-out', color: '#2a6fdb', weight: 1 },
       { label: 'Nothing!', color: '#8a8a8a', weight: 1 },

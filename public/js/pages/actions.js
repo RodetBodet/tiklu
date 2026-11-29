@@ -1,5 +1,5 @@
 import { api, esc } from '../client.js';
-import { $, $$, toast, pageHead, readValue, getPath } from '../ui.js';
+import { $, $$, toast, pageHead, readValue, getPath, icon } from '../ui.js';
 
 const PLACEHOLDERS = '{nickname} {username} {comment} {args} {gift} {count} {coins} {giftCoins} {likes} {points} {level} {currency} {result} {goal} {teamLevel}';
 
@@ -12,11 +12,11 @@ export async function render(main, app) {
   main.innerHTML = `
     ${pageHead('Actions & Events', 'An <b>action</b> is what happens: an alert, a sound, TTS, an OBS change, points and more. An <b>event</b> decides when it happens and who can trigger it. Link one event to as many actions as you like.')}
     <section class="section">
-      <div class="section-head"><h2>Events</h2><button class="btn-ink btn-sm" id="new-event">New event</button></div>
+      <div class="section-head"><h2>${icon('zap')}Events</h2><button class="btn-signal btn-sm" id="new-event">${icon('plus')}New event</button></div>
       <table><thead><tr><th style="width:48px">On</th><th>When</th><th>Who</th><th>Runs</th><th>Cooldown</th><th></th></tr></thead><tbody id="events"></tbody></table>
     </section>
     <section class="section">
-      <div class="section-head"><h2>Actions</h2><button class="btn-ink btn-sm" id="new-action">New action</button></div>
+      <div class="section-head"><h2>${icon('sparkles')}Actions</h2><button class="btn-sm" id="new-action">${icon('plus')}New action</button></div>
       <table><thead><tr><th>Name</th><th>Screen</th><th>Does</th><th></th></tr></thead><tbody id="actions"></tbody></table>
     </section>
     <p class="hint">Placeholders you can use in any text: <span class="mono">${PLACEHOLDERS}</span></p>
@@ -70,7 +70,7 @@ export async function render(main, app) {
           <td class="dim">${whoText(e)}</td>
           <td>${e.actionIds.map((id) => `<span class="tag">${esc(actionName(id) || '?')}</span>`).join('') || '<span class="faint">No actions</span>'}${e.mode === 'random' ? ' <span class="tag signal">random</span>' : ''}</td>
           <td class="num dim">${e.cooldownSec ? `${e.cooldownSec}s` : '—'}${e.userCooldownSec ? ` / ${e.userCooldownSec}s user` : ''}</td>
-          <td class="actions"><button class="btn-sm btn-quiet" data-test-event="${e.id}">Test</button><button class="btn-sm" data-edit-event="${i}">Edit</button><button class="btn-sm btn-quiet btn-danger" data-del-event="${i}">Delete</button></td>
+          <td class="actions"><button class="btn-sm btn-quiet" data-test-event="${e.id}" title="Test">${icon('play')}Test</button><button class="btn-sm" data-edit-event="${i}">${icon('pencil')}Edit</button><button class="btn-sm btn-quiet btn-danger icon-btn" data-del-event="${i}" title="Delete" aria-label="Delete">${icon('trash-2')}</button></td>
         </tr>`).join('')
       : `<tr><td colspan="6" class="empty">No events. Add one to make your stream react.</td></tr>`;
     $('#actions', main).innerHTML = actions.length
@@ -78,7 +78,7 @@ export async function render(main, app) {
           <td><b>${esc(a.name)}</b></td>
           <td class="num">${a.text || a.image || a.video || a.sound ? a.screen : '—'}</td>
           <td>${does(a)}</td>
-          <td class="actions"><button class="btn-sm btn-quiet" data-test-action="${a.id}">Test</button><button class="btn-sm" data-edit-action="${i}">Edit</button><button class="btn-sm btn-quiet" data-dup-action="${i}">Duplicate</button><button class="btn-sm btn-quiet btn-danger" data-del-action="${i}">Delete</button></td>
+          <td class="actions"><button class="btn-sm btn-quiet" data-test-action="${a.id}">${icon('play')}Test</button><button class="btn-sm" data-edit-action="${i}">${icon('pencil')}Edit</button><button class="btn-sm btn-quiet icon-btn" data-dup-action="${i}" title="Duplicate" aria-label="Duplicate">${icon('copy')}</button><button class="btn-sm btn-quiet btn-danger icon-btn" data-del-action="${i}" title="Delete" aria-label="Delete">${icon('trash-2')}</button></td>
         </tr>`).join('')
       : `<tr><td colspan="4" class="empty">No actions yet.</td></tr>`;
   }
@@ -101,9 +101,9 @@ export async function render(main, app) {
 
   function openDrawer(title, body, draft, onSave) {
     drawer.innerHTML = `<form method="dialog" style="display:contents">
-      <div class="drawer-head"><h2>${title}</h2><button class="btn-quiet" value="cancel" formnovalidate>Close</button></div>
+      <div class="drawer-head"><h2>${title}</h2><button class="btn-quiet icon-btn" value="cancel" formnovalidate aria-label="Close">${icon('x')}</button></div>
       <div class="drawer-body">${body}</div>
-      <div class="drawer-foot"><button value="cancel" formnovalidate>Cancel</button><button class="btn-ink" value="save" id="drawer-save">Save</button></div></form>`;
+      <div class="drawer-foot"><button value="cancel" formnovalidate>Cancel</button><button class="btn-signal" value="save" id="drawer-save">${icon('check')}Save</button></div></form>`;
     for (const el of $$('[data-k]', drawer)) {
       const v = getPath(draft, el.dataset.k);
       if (el.type === 'checkbox') el.checked = Boolean(v);
@@ -133,6 +133,23 @@ export async function render(main, app) {
       for (const el of $$('[data-who]', drawer)) el.hidden = el.dataset.who !== draft.who;
     };
     syncVisibility();
+    // Animate the drawer out before closing (Save, Cancel, Close and Escape all go through here).
+    const animateClose = (value) => {
+      if (drawer.classList.contains('closing')) return;
+      drawer.classList.add('closing');
+      setTimeout(() => {
+        drawer.classList.remove('closing');
+        drawer.close(value);
+      }, 230);
+    };
+    $('form', drawer).addEventListener('submit', (e) => {
+      e.preventDefault();
+      animateClose(e.submitter?.value || 'cancel');
+    });
+    drawer.oncancel = (e) => {
+      e.preventDefault();
+      animateClose('cancel');
+    };
     drawer.onclose = async () => {
       if (drawer.returnValue !== 'save') return;
       try {

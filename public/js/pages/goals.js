@@ -5,8 +5,8 @@ const METRICS = [['likes', 'Likes'], ['follows', 'Follows'], ['shares', 'Shares'
 
 export function render(main, app) {
   main.innerHTML = `
-    ${pageHead('Goals', 'Progress bars for your stream. Each goal has its own overlay URL. When a goal is reached, the <i>Goal reached</i> event fires so you can celebrate with an action.', '<button class="btn-ink" id="add">Add goal</button>')}
-    <table><thead><tr><th>Label</th><th>Counts</th><th>Gift</th><th>Target</th><th style="width:28%">Progress</th><th></th></tr></thead><tbody id="list"></tbody></table>`;
+    ${pageHead('Goals', 'Progress bars for your stream. Each goal has its own overlay URL. When a goal is reached, the <i>Goal reached</i> event fires so you can celebrate with an action.', '<button class="btn-signal" id="add">+ Add goal</button>')}
+    <section><table><thead><tr><th>Label</th><th>Counts</th><th>Gift</th><th>Target</th><th style="width:28%">Progress</th><th></th></tr></thead><tbody id="list"></tbody></table></section>`;
 
   const goals = () => structuredClone(app.settings.goals || []);
   const save = async (list) => {

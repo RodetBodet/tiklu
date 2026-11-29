@@ -8,7 +8,7 @@ export function render(main, app) {
       <span class="label" id="state">Stopped</span>
       <div class="big-clock" id="clock">0:00</div>
       <div class="row">
-        <button class="btn-signal" data-op="start">Start</button><button data-op="pause">Pause</button><button data-op="reset">Reset</button>
+        <button class="btn-signal" data-op="start">▶ Start</button><button data-op="pause">Pause</button><button data-op="reset">Reset</button>
         <span style="width:16px"></span>
         <button class="btn-sm" data-add="-60">−1 min</button><button class="btn-sm" data-add="60">+1 min</button><button class="btn-sm" data-add="300">+5 min</button><button class="btn-sm" data-add="3600">+1 h</button>
       </div>

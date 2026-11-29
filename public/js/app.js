@@ -123,33 +123,77 @@ const PAGES = ['live', 'actions', 'overlays', 'media', 'tts', 'points', 'giveawa
 let cleanup = null;
 let current = '';
 
-async function show(name) {
+// Slides the highlighted pill in the sidebar to the active link.
+function moveNavPill() {
+  const pill = $('#nav-pill');
+  const active = $('#nav a[aria-current="page"]');
+  if (!pill || !active) return;
+  pill.style.transform = `translateY(${active.offsetTop}px)`;
+  pill.style.height = `${active.offsetHeight}px`;
+}
+window.addEventListener('resize', moveNavPill);
+
+async function show(name, animate = true) {
   if (!PAGES.includes(name)) name = 'live';
   current = name;
   for (const a of $$('#nav a')) {
     if (a.getAttribute('href') === `#${name}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  cleanup?.();
-  cleanup = null;
-  app.listeners.clear();
+  moveNavPill();
   const main = $('#main');
+  let mod;
   try {
-    const mod = await import(`./pages/${name}.js`);
-    if (current !== name) return;
-    main.innerHTML = '';
-    cleanup = (await mod.render(main, app)) || null;
+    mod = await import(`./pages/${name}.js`);
   } catch (err) {
-    console.error(err);
     main.innerHTML = `<p class="empty">Couldn't load this page: ${err.message}</p>`;
+    return;
   }
-  main.focus?.();
+  if (current !== name) return;
+
+  const swap = async () => {
+    cleanup?.();
+    cleanup = null;
+    app.listeners.clear();
+    main.classList.remove('page-in');
+    main.innerHTML = '';
+    try {
+      cleanup = (await mod.render(main, app)) || null;
+    } catch (err) {
+      console.error(err);
+      main.innerHTML = `<p class="empty">Couldn't load this page: ${err.message}</p>`;
+    }
+    if (animate) {
+      void main.offsetWidth;
+      main.classList.add('page-in');
+    }
+    for (const el of $$('.stat, .ov, main > section', main)) el.classList.add('glow');
+  };
+  // Cross-fade between pages where the browser supports View Transitions.
+  if (animate && document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const vt = document.startViewTransition(swap);
+    // A transition is skipped if the tab is hidden or another one starts; that's fine.
+    vt.ready.catch(() => {});
+    vt.finished.catch(() => {});
+    await vt.updateCallbackDone.catch(() => swap());
+  } else await swap();
+  if (animate) window.scrollTo({ top: 0, behavior: 'instant' });
 }
+
+// Cards light up softly under the pointer.
+document.addEventListener('pointermove', (e) => {
+  const card = e.target.closest?.('.glow');
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  card.style.setProperty('--my', `${e.clientY - r.top}px`);
+});
 
 function route() {
   show(location.hash.slice(1));
 }
+// Re-render in place (e.g. after switching profile) without the page-change animation.
 function rerender() {
-  show(current);
+  show(current, false);
 }
 window.addEventListener('hashchange', route);
