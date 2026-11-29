@@ -2,54 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tiklu · Event feed</title>
+  <title>tiklu · activity</title>
   <link rel="stylesheet" href="overlay.css">
   <style>
     body { height: 100vh; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; }
-    #list { display: flex; flex-direction: column; gap: 6px; }
-    .item { display: flex; align-items: center; gap: 0.5em; padding: 0.35em 0.7em; font-size: 0.85em; animation: in 0.3s ease-out both; }
-    .item .icon { font-size: 1.1em; }
-    .item b { color: var(--accent); }
+    #list { display: flex; flex-direction: column; gap: 5px; }
+    .item { display: flex; align-items: center; gap: 0.5em; padding: 0.35em 0.65em; font-size: 0.85em; font-weight: 500; animation: in 0.3s ease-out both; }
+    .item .k { width: 4.4em; flex: none; color: var(--accent); opacity: 1; }
+    .item b { font-weight: 700; }
     @keyframes in { from { opacity: 0; transform: translateY(10px); } }
   </style>
 </head>
 <body>
 <div id="list"></div>
 <script type="module">
-  import { connectTiklu, esc, avatarHtml, params } from '../js/client.js';
-  import { isPreview, SAMPLE_USERS } from './common.js';
+  // ?types=follow,share,gift,subscribe,join  ?max=8
+  import { connectTiklu, esc, avatar, params } from '../js/client.js';
+  import { isPreview, SAMPLE } from './common.js';
 
-  // ?types=follow,share,gift,subscribe  ?max=8
   const types = new Set((params.get('types') || 'follow,share,gift,subscribe').split(','));
   const max = Number(params.get('max')) || 8;
   const list = document.getElementById('list');
-  const ICON = { follow: '❤️', share: '🔁', gift: '🎁', subscribe: '⭐', join: '👋' };
   const TEXT = {
-    follow: () => 'followed',
-    share: () => 'shared the live',
-    subscribe: () => 'subscribed',
-    join: () => 'joined',
-    gift: (ev) => `sent ${ev.gift.count}× ${esc(ev.gift.name)}`,
+    follow: ['Follow', () => 'followed'],
+    share: ['Share', () => 'shared the live'],
+    subscribe: ['Sub', () => 'subscribed'],
+    join: ['Join', () => 'joined'],
+    gift: ['Gift', (ev) => `sent ${ev.gift.count}× ${esc(ev.gift.name)}`],
   };
-
   function add(ev) {
     if (!types.has(ev.type) || !TEXT[ev.type]) return;
+    const [k, text] = TEXT[ev.type];
     const el = document.createElement('div');
     el.className = 'item panel';
-    el.innerHTML = `<span class="icon">${ICON[ev.type]}</span>${avatarHtml(ev.user)}<span><b>${esc(ev.user?.nickname)}</b> ${TEXT[ev.type](ev)}</span>`;
+    el.innerHTML = `<span class="k">${k}</span>${avatar(ev.user)}<span><b>${esc(ev.user?.nickname)}</b> ${text(ev)}</span>`;
     list.append(el);
     while (list.children.length > max) list.firstChild.remove();
   }
-
-  if (!isPreview) connectTiklu({
-    onHello(m) { list.innerHTML = ''; m.recent.forEach(add); },
-    onEvent: add,
-  });
-
   if (isPreview) {
-    add({ type: 'follow', user: SAMPLE_USERS[0] });
-    add({ type: 'gift', user: SAMPLE_USERS[1], gift: { count: 3, name: 'Rose' } });
-    add({ type: 'share', user: SAMPLE_USERS[2] });
+    add({ type: 'follow', user: SAMPLE[0] });
+    add({ type: 'gift', user: SAMPLE[1], gift: { count: 3, name: 'Rose' } });
+    add({ type: 'share', user: SAMPLE[2] });
+  } else {
+    connectTiklu({ onHello(m) { list.innerHTML = ''; m.recent.forEach(add); }, onEvent: (m) => add(m.event) });
   }
 </script>
 </body>

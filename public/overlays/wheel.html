@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · wheel</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { height: 100vh; display: grid; place-items: center; }
+    .wrap { position: relative; width: min(92vw, 92vh); aspect-ratio: 1; transition: opacity 0.5s; }
+    .wrap.hidden { opacity: 0; }
+    canvas { width: 100%; height: 100%; }
+    .pointer { position: absolute; top: -2%; left: 50%; width: 0; height: 0; transform: translateX(-50%); border: 4.5vmin solid transparent; border-top: 7vmin solid #fff; border-bottom: 0; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+    .result { position: absolute; inset: auto 0 6% 0; text-align: center; }
+    .result span { background: var(--panel); border-bottom: 5px solid var(--accent); padding: 0.2em 0.6em; font-size: 1.4em; font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="wrap" id="wrap"><canvas id="c" width="900" height="900"></canvas><div class="pointer"></div><div class="result" id="result"></div></div>
+<script type="module">
+  // Shows a spin when the server sends one, lands on the server's chosen segment, then fades out.
+  // ?always=1 keeps the wheel visible between spins.
+  import { connectTiklu, esc } from '../js/client.js';
+  import { isPreview, bool } from './common.js';
+
+  const c = document.getElementById('c');
+  const ctx = c.getContext('2d');
+  const wrap = document.getElementById('wrap');
+  const always = bool('always', false) || isPreview;
+  let segments = [];
+  let angle = 0;
+  let hideTimer;
+
+  function drawWheel() {
+    const n = segments.length;
+    const R = 440, cx = 450, cy = 450;
+    ctx.clearRect(0, 0, 900, 900);
+    if (!n) return;
+    const total = segments.reduce((s, x) => s + 1, 0);
+    for (let i = 0; i < n; i++) {
+      const a0 = angle + (i / total) * Math.PI * 2 - Math.PI / 2;
+      const a1 = angle + ((i + 1) / total) * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+      ctx.fillStyle = segments[i].color || '#888'; ctx.fill();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((a0 + a1) / 2);
+      ctx.fillStyle = '#fff'; ctx.font = '600 38px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6;
+      ctx.fillText(segments[i].label.slice(0, 18), R - 28, 0);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
+  }
+
+  // Each segment gets an equal slice on screen; weights only change the odds.
+  function spin({ segments: segs, index, spinMs, user }) {
+    clearTimeout(hideTimer);
+    segments = segs;
+    wrap.classList.remove('hidden');
+    document.getElementById('result').innerHTML = user ? `<span>${esc(user.nickname)} spins…</span>` : '';
+    const n = segs.length;
+    const slice = (Math.PI * 2) / n;
+    const target = -(index * slice + slice / 2) + (Math.random() - 0.5) * slice * 0.6;
+    const start = angle % (Math.PI * 2);
+    const end = target - Math.PI * 2 * (5 + Math.floor(spinMs / 1500));
+    const t0 = performance.now();
+    const ease = (x) => 1 - Math.pow(1 - x, 4);
+    (function frame(now) {
+      const p = Math.min(1, (now - t0) / spinMs);
+      angle = start + (end - start) * ease(p);
+      drawWheel();
+      if (p < 1) return requestAnimationFrame(frame);
+      document.getElementById('result').innerHTML = `<span>${esc(segs[index].label)}</span>`;
+      if (!always) hideTimer = setTimeout(() => wrap.classList.add('hidden'), 4000);
+    })(t0);
+  }
+
+  if (isPreview) {
+    const segs = [['Dance', '#ff4d00'], ['Sing', '#161513'], ['Push-ups', '#f2c200'], ['Shout-out', '#2a6fdb'], ['Nothing', '#8a8a8a'], ['2× points', '#12804a']].map(([label, color]) => ({ label, color }));
+    segments = segs;
+    drawWheel();
+    setTimeout(() => spin({ segments: segs, index: 2, spinMs: 4000 }), 400);
+  } else {
+    connectTiklu({
+      onHello(m) { segments = m.settings.wheel.segments || []; drawWheel(); if (!always) wrap.classList.add('hidden'); },
+      onSettings(m) { if (!wrap.classList.contains('hidden')) { segments = m.settings.wheel.segments; drawWheel(); } },
+      onWheel: (m) => spin(m.spin),
+    });
+  }
+</script>
+</body>
+</html>

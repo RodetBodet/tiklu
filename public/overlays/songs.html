@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · songs</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 12px; }
+    .box { padding: 0.45em 0.8em; display: flex; flex-direction: column; gap: 0.25em; }
+    .now { font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .by { font-weight: 500; font-size: 0.7em; opacity: 0.85; }
+    .next { font-weight: 500; font-size: 0.7em; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #player { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; bottom: 0; right: 0; }
+    .start { position: fixed; inset: 0; display: grid; place-items: center; }
+  </style>
+</head>
+<body>
+<div class="box panel" id="box"><span class="k">Now playing</span><div class="now" id="now">—</div><div class="by" id="by"></div><div class="next" id="next"></div></div>
+<div id="player"></div>
+<script type="module">
+  // Shows the song queue. With ?player=1 it also plays the songs (hidden YouTube player) and
+  // advances the queue when a song ends.
+  import { connectTiklu, api, params } from '../js/client.js';
+  import { isPreview } from './common.js';
+
+  const isPlayer = params.get('player') === '1';
+  let yt = null;
+  let currentId = null;
+
+  function draw(s) {
+    document.getElementById('now').textContent = s.current?.title || 'Nothing playing. Request one with !sr';
+    document.getElementById('by').textContent = s.current?.user ? `requested by ${s.current.user.nickname}` : '';
+    document.getElementById('next').textContent = s.queue?.length ? `Next: ${s.queue[0].title}${s.queue.length > 1 ? ` (+${s.queue.length - 1})` : ''}` : '';
+    if (isPlayer && yt?.loadVideoById && s.current?.id !== currentId) {
+      currentId = s.current?.id || null;
+      if (currentId) yt.loadVideoById(currentId);
+      else yt.stopVideo();
+    }
+  }
+
+  if (isPreview) draw({ current: { title: 'Lo-fi beats to stream to', user: { nickname: 'nova cat' } }, queue: [{ title: 'Another song' }] });
+  else {
+    let latest = { queue: [] };
+    connectTiklu({ onHello: (m) => draw((latest = m.songs)), onSongs: (m) => draw((latest = m.songs)) });
+    if (isPlayer) {
+      window.onYouTubeIframeAPIReady = () => {
+        yt = new YT.Player('player', {
+          width: 320, height: 180, playerVars: { autoplay: 1, controls: 0 },
+          events: {
+            onReady: () => draw(latest),
+            onStateChange: (e) => e.data === YT.PlayerState.ENDED && api('POST', '/api/songs/next'),
+            onError: () => api('POST', '/api/songs/next'),
+          },
+        });
+      };
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.append(s);
+    }
+  }
+</script>
+</body>
+</html>

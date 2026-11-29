@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · coin jar</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .total { position: fixed; left: 0; right: 0; bottom: 3%; text-align: center; }
+    .total span { background: var(--panel); padding: 0.15em 0.6em; font: 600 1em var(--mono); }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="total"><span id="total">0 coins</span></div>
+<script type="module">
+  // Gifts fall into a jar and pile up with simple circle physics. The jar empties when the session resets.
+  import { connectTiklu, params, safeUrl, fmt } from '../js/client.js';
+  import { isPreview, accent } from './common.js';
+
+  const min = Number(params.get('min')) || 1;
+  const c = document.getElementById('c');
+  const ctx = c.getContext('2d');
+  let W, H, jar;
+  const fit = () => {
+    W = innerWidth; H = innerHeight;
+    c.width = W * devicePixelRatio; c.height = H * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    jar = { left: W * 0.12, right: W * 0.88, top: H * 0.18, bottom: H * 0.86 };
+  };
+  addEventListener('resize', fit);
+  fit();
+
+  const images = new Map();
+  const img = (url) => {
+    if (!url) return null;
+    if (!images.has(url)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = url; images.set(url, i); }
+    return images.get(url);
+  };
+  let bodies = [];
+  let total = 0;
+  const MAX = 220;
+
+  function drop(gift) {
+    const n = Math.min(gift.count, 25);
+    const r = Math.max(12, Math.min(34, 10 + Math.log2(gift.diamonds + 1) * 3.2)) * (Math.min(W, H) / 500);
+    for (let i = 0; i < n; i++) {
+      bodies.push({ x: W / 2 + (Math.random() - 0.5) * (jar.right - jar.left) * 0.5, y: -r - i * r * 2.2, vx: (Math.random() - 0.5) * 2, vy: 0, r, image: img(safeUrl(gift.image)), color: accent() });
+    }
+    if (bodies.length > MAX) bodies = bodies.slice(bodies.length - MAX);
+  }
+
+  function step() {
+    for (const b of bodies) {
+      b.vy += 0.45; b.x += b.vx; b.y += b.vy; b.vx *= 0.99;
+      if (b.y + b.r > jar.bottom) { b.y = jar.bottom - b.r; b.vy *= -0.25; b.vx *= 0.8; }
+      if (b.y > jar.top) {
+        if (b.x - b.r < jar.left) { b.x = jar.left + b.r; b.vx *= -0.4; }
+        if (b.x + b.r > jar.right) { b.x = jar.right - b.r; b.vx *= -0.4; }
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const a = bodies[i], b = bodies[j];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r;
+          if (d > 0 && d < m) {
+            const push = (m - d) / 2, nx = dx / d, ny = dy / d;
+            a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+            const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (rel < 0) { const imp = rel * 0.6; a.vx += nx * imp; a.vy += ny * imp; b.vx -= nx * imp; b.vy -= ny * imp; }
+          }
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(jar.left, jar.top, jar.right - jar.left, jar.bottom - jar.top);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(jar.left - 14, jar.top); ctx.lineTo(jar.left, jar.top); ctx.lineTo(jar.left, jar.bottom); ctx.lineTo(jar.right, jar.bottom); ctx.lineTo(jar.right, jar.top); ctx.lineTo(jar.right + 14, jar.top);
+    ctx.stroke();
+    for (const b of bodies) {
+      if (b.image?.complete && b.image.naturalWidth) ctx.drawImage(b.image, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+      else {
+        ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+  (function loop() { step(); draw(); requestAnimationFrame(loop); })();
+  const setTotal = (v) => { total = v; document.getElementById('total').textContent = `${fmt(total)} coins`; };
+
+  if (isPreview) {
+    setTotal(420);
+    let n = 0;
+    const iv = setInterval(() => { drop({ diamonds: [1, 5, 30][n % 3], count: 3, image: '' }); if (++n > 12) clearInterval(iv); }, 350);
+  } else {
+    let started = null;
+    connectTiklu({
+      onHello: (m) => { if (started !== m.stats.startedAt) { bodies = []; started = m.stats.startedAt; } setTotal(m.stats.coins); },
+      onStats: (m) => { if (m.stats.startedAt !== started) { bodies = []; started = m.stats.startedAt; } setTotal(m.stats.coins); },
+      onEvent: ({ event: ev }) => ev.type === 'gift' && ev.gift.diamonds * ev.gift.count >= min && drop(ev.gift),
+    });
+  }
+</script>
+</body>
+</html>

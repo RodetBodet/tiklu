@@ -1,17 +1,22 @@
-/* Shared overlay styles. Transparent background for OBS browser sources.
-   Tweak via URL params on each overlay, e.g. ?fontSize=28&accent=%23ff8a00 */
+@import url('/vendor/fonts/ibm-plex-sans/500.css');
+@import url('/vendor/fonts/ibm-plex-sans/600.css');
+@import url('/vendor/fonts/ibm-plex-sans/700.css');
+@import url('/vendor/fonts/ibm-plex-mono/500.css');
+
+/* Overlays sit on top of video, so: high contrast, solid panels, strong type.
+   Every overlay accepts ?fontSize=, ?accent=, ?text=, ?panel= to restyle it. */
 :root {
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fs: 22px;
-  --accent: #8b6cff;
+  --accent: #ff4d00;
   --text: #ffffff;
-  --panel: rgba(14, 15, 20, 0.72);
-  --panel-border: rgba(255, 255, 255, 0.1);
-  --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --panel: rgba(16, 16, 15, 0.82);
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; overflow: hidden; }
-body { font: 500 var(--fs)/1.35 var(--font); color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
-.avatar { width: 1.8em; height: 1.8em; border-radius: 50%; object-fit: cover; flex: none; background: rgba(255, 255, 255, 0.15); }
-.avatar-fallback { background: var(--accent); display: inline-grid; place-items: center; font-weight: 700; font-size: 0.8em; width: 2.25em; height: 2.25em; }
-.panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+body { font: 600 var(--fs)/1.3 var(--sans); color: var(--text); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+.panel { background: var(--panel); border-left: 4px solid var(--accent); }
+.av { width: 1.7em; height: 1.7em; border-radius: 50%; object-fit: cover; flex: none; background: var(--accent); display: inline-grid; place-items: center; font: 700 0.75em var(--mono); color: #fff; text-shadow: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.k { font: 500 0.55em var(--mono); text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.8; }

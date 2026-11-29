@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · leaderboard</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 12px; }
+    .box { padding: 0.5em 0.7em; }
+    h1 { font-size: 0.6em; margin: 0 0 0.5em; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+    ol { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+    li { display: flex; align-items: center; gap: 0.5em; padding: 0.22em 0; font-weight: 500; }
+    li::before { counter-increment: r; content: counter(r); width: 1.1em; font: 600 0.8em var(--mono); opacity: 0.7; }
+    li:first-child { font-weight: 700; }
+    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty { opacity: 0.7; font-size: 0.75em; font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="box panel"><h1 id="title"></h1><ol id="list"></ol></div>
+<script type="module">
+  // ?by=coins|likes|chats|points  ?count=5  ?title=Text
+  import { connectTiklu, params, esc, avatar, fmt, api } from '../js/client.js';
+  import { isPreview, SAMPLE } from './common.js';
+
+  const by = params.get('by') || 'coins';
+  const count = Number(params.get('count')) || 5;
+  const TITLES = { coins: 'Top gifters', likes: 'Top likers', chats: 'Top chatters', points: 'Top points' };
+  const KEY = { coins: 'topGifters', likes: 'topLikers', chats: 'topChatters' };
+  document.getElementById('title').textContent = params.get('title') || TITLES[by] || 'Leaderboard';
+  const draw = (rows) => {
+    document.getElementById('list').innerHTML = rows.length
+      ? rows.slice(0, count).map((r) => `<li>${avatar(r.user)}<span class="name">${esc(r.user.nickname)}</span><span class="mono">${fmt(r.value)}</span></li>`).join('')
+      : '<div class="empty">Be the first!</div>';
+  };
+  let timer;
+  const loadPoints = () => api('GET', '/api/viewers?sort=points').then(({ viewers }) => draw(viewers.filter((v) => v.points > 0).map((v) => ({ user: v, value: v.points }))));
+  if (isPreview) draw(SAMPLE.map((user, i) => ({ user, value: [1200, 340, 45, 9][i] })));
+  else if (by === 'points') {
+    loadPoints();
+    connectTiklu({ onPoints: () => { clearTimeout(timer); timer = setTimeout(loadPoints, 1000); } });
+  } else connectTiklu({ onHello: (m) => draw(m.stats[KEY[by]] || []), onStats: (m) => draw(m.stats[KEY[by]] || []) });
+</script>
+</body>
+</html>

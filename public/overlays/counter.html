@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>tiklu · counter</title>
+  <link rel="stylesheet" href="overlay.css">
+  <style>
+    body { padding: 14px; }
+    .box { display: inline-flex; flex-direction: column; padding: 0.35em 0.8em 0.45em; }
+    .v { font: 600 2.4em/1.05 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .bump { animation: bump 0.35s ease-out; }
+    @keyframes bump { 40% { transform: scale(1.08); color: var(--accent); } }
+  </style>
+</head>
+<body>
+<div class="box panel"><span class="k" id="label"></span><span class="v" id="v">0</span></div>
+<script type="module">
+  // ?metric=viewers|likes|follows|shares|subs|coins|gifts|chats|peakViewers|gift:<Gift name>  ?label=Text
+  import { connectTiklu, params, fmt } from '../js/client.js';
+  import { isPreview } from './common.js';
+
+  const metric = params.get('metric') || 'likes';
+  const NAMES = { viewers: 'Viewers', likes: 'Likes', follows: 'New followers', shares: 'Shares', subs: 'Subscribers', coins: 'Coins', gifts: 'Gifts', chats: 'Messages', peakViewers: 'Peak viewers' };
+  document.getElementById('label').textContent = params.get('label') || NAMES[metric] || metric.replace(/^gift:/, '');
+  const v = document.getElementById('v');
+  let last = null;
+  function draw(stats) {
+    const value = metric.startsWith('gift:') ? stats.giftCounts?.[metric.slice(5).toLowerCase()] || 0 : stats[metric] || 0;
+    if (value === last) return;
+    v.textContent = fmt(value);
+    if (last !== null) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
+    last = value;
+  }
+  if (isPreview) draw({ [metric]: 1284 });
+  else connectTiklu({ onHello: (m) => draw(m.stats), onStats: (m) => draw(m.stats) });
+</script>
+</body>
+</html>
